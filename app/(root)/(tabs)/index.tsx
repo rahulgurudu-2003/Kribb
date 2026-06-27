@@ -27,20 +27,29 @@ export default function HomeScreen() {
   const fetchProperties = async () => {
     setLoading(true);
 
-    const { data: featuredData } = await supabase
+    const { data: featuredData, error: featuredError } = await supabase
       .from("properties")
       .select("*")
       .eq("is_featured", true)
       .order("created_at", { ascending: false });
 
-    const { data: recommendedData } = await supabase
+    const { data: recommendedData, error: recommendedError } = await supabase
       .from("properties")
       .select("*")
       .eq("is_featured", false)
       .order("created_at", { ascending: false });
 
-    setFeatured(featuredData ?? []);
-    setRecommended(recommendedData ?? []);
+    if (featuredError) {
+      console.error("Error fetching featured properties:", featuredError.message);
+    } else {
+      setFeatured(featuredData ?? []);
+    }
+
+    if (recommendedError) {
+      console.error("Error fetching recommended properties:", recommendedError.message);
+    } else {
+      setRecommended(recommendedData ?? []);
+    }
     setLoading(false);
   };
 

@@ -2,20 +2,23 @@ import { formatPrice } from "@/lib/utils";
 import { Property } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import { Image, Text, TouchableOpacity, View } from "react-native";
 
 export default function PropertyCard({
   property,
   onUnsave,
   showSave = false,
+  isSaved: initialIsSaved = true,
 }: {
   property: Property;
   onUnsave?: () => void;
   showSave?: boolean;
+  isSaved?: boolean;
 }) {
   const router = useRouter();
-  const isSaved = true;
+  const [isSaved, setIsSaved] = useState(initialIsSaved);
+
   return (
     <TouchableOpacity
       className="flex-row bg-white rounded-2xl mb-4 overflow-hidden"
@@ -27,10 +30,14 @@ export default function PropertyCard({
         elevation: 4,
         opacity: property.is_sold ? 0.5 : 1,
       }}
-      onPress={() => router.push(`/(root)/property/${property.id}`)}
+      onPress={() => router.push(`/(root)/property/${property.id}` as any)}
     >
       <Image
-        source={{ uri: property.images[0] }}
+        source={
+          property.images && property.images.length > 0 && property.images[0]
+            ? { uri: property.images[0] }
+            : { uri: "https://placehold.co/600x400/png?text=No+Image" }
+        }
         className="w-28 h-28"
         resizeMode="cover"
       />
@@ -80,13 +87,23 @@ export default function PropertyCard({
         </View>
       </View>
 
-      <TouchableOpacity className="w-10 items-center pt-3">
-        <Ionicons
-          name={isSaved ? "heart" : "heart-outline"}
-          size={18}
-          color={isSaved ? "#EF444" : "#9CA3AF"}
-        />
-      </TouchableOpacity>
+      {showSave && (
+        <TouchableOpacity
+          className="w-10 items-center pt-3"
+          onPress={() => {
+            if (isSaved && onUnsave) {
+              onUnsave();
+            }
+            setIsSaved(!isSaved);
+          }}
+        >
+          <Ionicons
+            name={isSaved ? "heart" : "heart-outline"}
+            size={18}
+            color={isSaved ? "#EF4444" : "#9CA3AF"}
+          />
+        </TouchableOpacity>
+      )}
     </TouchableOpacity>
   );
 }

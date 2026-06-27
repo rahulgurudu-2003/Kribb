@@ -5,8 +5,8 @@ export const formatPrice = (value: number): string => {
   }
 
   if (value >= 100000) {
-    const cr = (value / 10000000).toFixed(1).replace(/\.0$/, "");
-    return `₹${cr}Cr`;
+    const lakh = (value / 100000).toFixed(1).replace(/\.0$/, "");
+    return `₹${lakh}L`;
   }
 
   return `₹${value.toLocaleString()}`;

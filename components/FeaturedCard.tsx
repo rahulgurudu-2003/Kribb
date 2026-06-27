@@ -19,10 +19,14 @@ export default function FeaturedCard({ property }: { property: Property }) {
         elevation: 4,
         opacity: property.is_sold ? 0.5 : 1,
       }}
-      onPress={() => router.push(`/(root)/property/${property.id}`)}
+      onPress={() => router.push(`/(root)/property/${property.id}` as any)}
     >
       <Image
-        source={{ uri: property.images[0] }}
+        source={
+          property.images && property.images.length > 0 && property.images[0]
+            ? { uri: property.images[0] }
+            : { uri: "https://placehold.co/600x400/png?text=No+Image" }
+        }
         className="w-full h-44"
         resizeMode="cover"
       />
