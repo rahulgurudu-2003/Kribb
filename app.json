@@ -30,6 +30,12 @@
       "expo-router",
       "@clerk/expo",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Kribb to access your Location to tage property coorddinates"
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",
