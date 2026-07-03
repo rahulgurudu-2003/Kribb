@@ -4,10 +4,9 @@ import { supabase } from "@/lib/supabase";
 import { formatPrice } from "@/lib/utils";
 import { useUserStore } from "@/store/userStore";
 import { Property } from "@/types";
-import { useAuth } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -31,7 +30,6 @@ const ADMIN_PHONE = "916301406022";
 
 export default function PropertyDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { userId } = useAuth();
   const router = useRouter();
   const isAdmin = useUserStore((state) => state.isAdmin);
 
@@ -44,11 +42,43 @@ export default function PropertyDetailScreen() {
   const { isSaved, saveLoading, toggleSave } = useSavedProperty(id ?? "");
   const authSupabase = useSupabase();
 
-  useEffect(() => {
-    fetchProperty();
-  }, [id]);
+  const imageFlatListRef = useRef<FlatList>(null);
+  const imageIndexRef = useRef(0);
 
-  const fetchProperty = async () => {
+  const autoScrollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const stopAutoScroll = useCallback(() => {
+    if (autoScrollTimerRef.current) {
+      clearInterval(autoScrollTimerRef.current);
+      autoScrollTimerRef.current = null;
+    }
+  }, []);
+
+  const startAutoScroll = useCallback(() => {
+    stopAutoScroll();
+    if (!property?.images || property.images.length <= 1) return;
+    autoScrollTimerRef.current = setInterval(() => {
+      let nextIndex = imageIndexRef.current + 1;
+      if (nextIndex >= property.images.length) {
+        nextIndex = 0;
+      }
+      imageIndexRef.current = nextIndex;
+      setActiveIndex(nextIndex);
+      imageFlatListRef.current?.scrollToIndex({
+        index: nextIndex,
+        animated: true,
+      });
+    }, 3000);
+  }, [property, stopAutoScroll]);
+
+  useEffect(() => {
+    if (property?.images && property.images.length > 1) {
+      startAutoScroll();
+    }
+    return () => stopAutoScroll();
+  }, [property, startAutoScroll, stopAutoScroll]);
+
+  const fetchProperty = useCallback(async () => {
     const { data } = await supabase
       .from("properties")
       .select("*")
@@ -56,7 +86,11 @@ export default function PropertyDetailScreen() {
       .single();
     setProperty(data);
     setLoading(false);
-  };
+  }, [id]);
+
+  useEffect(() => {
+    fetchProperty();
+  }, [fetchProperty]);
 
   const handleDelete = () => {
     Alert.alert("Delete Property", "Are you sure?", [
@@ -99,6 +133,20 @@ export default function PropertyDetailScreen() {
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const index = Math.round(e.nativeEvent.contentOffset.x / width);
     setActiveIndex(index);
+    imageIndexRef.current = index;
+  };
+
+  const handleScrollBeginDrag = () => {
+    stopAutoScroll();
+  };
+
+  const handleScrollEndDrag = () => {
+    startAutoScroll();
+  };
+
+  const handleMomentumScrollEnd = (e: any) => {
+    onScroll(e);
+    startAutoScroll();
   };
 
   if (loading) {
@@ -132,10 +180,10 @@ export default function PropertyDetailScreen() {
   return (
     <View className="flex-1 bg-white">
       <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Image Carousel */}
         <View>
           <View style={{ opacity: property.is_sold ? 0.5 : 1 }}>
             <FlatList
+              ref={imageFlatListRef}
               data={property.images}
               keyExtractor={(_, i) => i.toString()}
               renderItem={({ item }) => (
@@ -152,17 +200,23 @@ export default function PropertyDetailScreen() {
               showsHorizontalScrollIndicator={false}
               onScroll={onScroll}
               scrollEventThrottle={16}
+              getItemLayout={(_, index) => ({
+                length: width,
+                offset: width * index,
+                index,
+              })}
+              onScrollBeginDrag={handleScrollBeginDrag}
+              onScrollEndDrag={handleScrollEndDrag}
+              onMomentumScrollEnd={handleMomentumScrollEnd}
             />
           </View>
 
-          {/* Image count badge */}
           <View className="absolute bottom-3 right-4 bg-black/50 px-3 py-1 rounded-full">
             <Text className="text-white text-xs font-medium">
               {activeIndex + 1}/{property.images.length}
             </Text>
           </View>
 
-          {/* Dot indicators */}
           {property.images.length > 1 && (
             <View className="absolute bottom-3 left-0 right-0 flex-row justify-center gap-1">
               {property.images.map((_, i) => (
@@ -176,7 +230,6 @@ export default function PropertyDetailScreen() {
             </View>
           )}
 
-          {/* Back + Save buttons */}
           <SafeAreaView className="absolute top-0 left-0 right-0">
             <View className="flex-row items-center justify-between px-4 pt-2">
               <TouchableOpacity
@@ -202,12 +255,10 @@ export default function PropertyDetailScreen() {
           </SafeAreaView>
         </View>
 
-        {/* Content */}
         <View
           className="px-5 pt-5 pb-8"
           style={{ opacity: property.is_sold ? 0.6 : 1 }}
         >
-          {/* Badges */}
           <View className="flex-row gap-2 mb-3 flex-wrap">
             <View className="bg-blue-50 px-3 py-1 rounded-full">
               <Text className="text-blue-600 text-xs font-semibold capitalize">
@@ -228,7 +279,6 @@ export default function PropertyDetailScreen() {
             )}
           </View>
 
-          {/* Title + Price */}
           <Text className="text-2xl font-bold text-gray-900 mb-1">
             {property.title}
           </Text>
@@ -236,7 +286,6 @@ export default function PropertyDetailScreen() {
             {formatPrice(property.price)}
           </Text>
 
-          {/* Specs Row */}
           <View className="flex-row justify-between bg-gray-50 rounded-2xl p-4 mb-5">
             <SpecItem
               icon="bed-outline"
@@ -256,27 +305,40 @@ export default function PropertyDetailScreen() {
             <SpecItem icon="home-outline" label="Type" value={property.type} />
           </View>
 
-          {/* Description */}
-          <Text className="text-base font-bold text-gray-900 mb-2">
-            Description
-          </Text>
-          <Text className="text-gray-500 text-sm leading-6 mb-1">
+          <View className="flex-row items-center gap-2 mb-2.5">
+            <View className="w-1 h-4 bg-blue-600 rounded-full" />
+            <Text className="text-base font-bold text-gray-900">
+              Description
+            </Text>
+          </View>
+          <Text className="text-gray-600 text-sm leading-6 mb-1">
             {displayDesc}
           </Text>
           {isLongDesc && (
-            <TouchableOpacity onPress={() => setExpanded(!expanded)}>
-              <Text className="text-blue-600 text-sm font-medium mb-5">
+            <TouchableOpacity 
+              onPress={() => setExpanded(!expanded)}
+              className="flex-row items-center gap-1 mt-1 mb-5"
+              activeOpacity={0.7}
+            >
+              <Text className="text-blue-600 text-sm font-semibold">
                 {expanded ? "Show less" : "Read more"}
               </Text>
+              <Ionicons 
+                name={expanded ? "chevron-up" : "chevron-down"} 
+                size={14} 
+                color="#2563EB" 
+              />
             </TouchableOpacity>
           )}
 
           <View className="mb-5" />
 
-          {/* Location */}
-          <Text className="text-base font-bold text-gray-900 mb-2">
-            Location
-          </Text>
+          <View className="flex-row items-center gap-2 mb-2.5">
+            <View className="w-1 h-4 bg-blue-600 rounded-full" />
+            <Text className="text-base font-bold text-gray-900">
+              Location
+            </Text>
+          </View>
           <View className="flex-row items-center gap-2 mb-4">
             <Ionicons name="location-outline" size={16} color="#6B7280" />
             <Text className="text-gray-500 text-sm flex-1">
@@ -284,7 +346,6 @@ export default function PropertyDetailScreen() {
             </Text>
           </View>
 
-          {/* Map Preview */}
           <TouchableOpacity
             onPress={() =>
               router.push({
@@ -315,7 +376,6 @@ export default function PropertyDetailScreen() {
             </View>
           </TouchableOpacity>
 
-          {/* Contact Button */}
           <TouchableOpacity
             onPress={handleContact}
             className="flex-row items-center justify-center gap-2 bg-blue-600 py-4 rounded-2xl mb-4"
@@ -326,7 +386,6 @@ export default function PropertyDetailScreen() {
             </Text>
           </TouchableOpacity>
 
-          {/* Admin Actions */}
           {isAdmin && (
             <View className="flex-row gap-3">
               {!property.is_sold && (
@@ -356,7 +415,6 @@ export default function PropertyDetailScreen() {
         </View>
       </ScrollView>
 
-      {/* Image Viewer */}
       <ImageViewing
         images={property.images.map((uri) => ({ uri }))}
         imageIndex={activeIndex}

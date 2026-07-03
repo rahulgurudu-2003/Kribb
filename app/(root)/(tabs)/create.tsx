@@ -69,7 +69,6 @@ export default function CreatePropertyScreen() {
 
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
 
-  // Loading states
   const [submitting, setSubmitting] = useState(false);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [detectingLocation, setDetectingLocation] = useState(false);
@@ -77,7 +76,6 @@ export default function CreatePropertyScreen() {
   const updateForm = (fields: Partial<FormState>) =>
     setForm((prev) => ({ ...prev, ...fields }));
 
-  // ─── Image Picker ──────────────────────────────────────────
   const handlePickImages = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
@@ -147,7 +145,6 @@ export default function CreatePropertyScreen() {
     });
   };
 
-  // ─── Location Detection ────────────────────────────────────
   const handleDetectLocation = async () => {
     setDetectingLocation(true);
     try {
@@ -169,13 +166,13 @@ export default function CreatePropertyScreen() {
         longitude: String(location.coords.longitude),
       });
     } catch (err) {
+      console.error(err);
       Alert.alert("Error", "Could not detect location. Enter manually.");
     } finally {
       setDetectingLocation(false);
     }
   };
 
-  // ─── Submit ────────────────────────────────────────────────
   const handleSubmit = async () => {
     if (!form.title.trim())
       return Alert.alert("Validation", "Title is required.");
@@ -232,7 +229,6 @@ export default function CreatePropertyScreen() {
     ]);
   };
 
-  // ─── UI Helpers ────────────────────────────────────────────
   const Counter = ({
     label,
     value,
@@ -306,7 +302,6 @@ export default function CreatePropertyScreen() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         className="flex-1"
       >
-        {/* Header */}
         <View className="flex-row items-center px-5 pt-4 pb-3">
           <Text className="text-2xl font-bold text-gray-900 flex-1">
             Add Property
@@ -318,7 +313,6 @@ export default function CreatePropertyScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Images */}
           <View className={sectionClass}>
             <Text className={labelClass}>
               Photos{" "}
@@ -372,7 +366,6 @@ export default function CreatePropertyScreen() {
             </View>
           </View>
 
-          {/* Basic Info */}
           <View className={sectionClass}>
             <Text className={labelClass}>Title</Text>
             <TextInput
@@ -397,7 +390,6 @@ export default function CreatePropertyScreen() {
             />
           </View>
 
-          {/* Price */}
           <View className={sectionClass}>
             <Text className={labelClass}>Price (₹)</Text>
             <TextInput
@@ -413,7 +405,6 @@ export default function CreatePropertyScreen() {
             </Text>
           </View>
 
-          {/* Property Type */}
           <View className={sectionClass}>
             <Text className={labelClass}>Property Type</Text>
             <View className="flex-row flex-wrap gap-2">
@@ -437,7 +428,6 @@ export default function CreatePropertyScreen() {
             </View>
           </View>
 
-          {/* Bedrooms / Bathrooms */}
           <View className="flex-row gap-4 mb-5">
             <Counter
               label="Bedrooms"
@@ -463,7 +453,6 @@ export default function CreatePropertyScreen() {
             />
           </View>
 
-          {/* Location */}
           <View className={sectionClass}>
             <Text className={labelClass}>Address</Text>
             <TextInput
@@ -486,7 +475,6 @@ export default function CreatePropertyScreen() {
             />
           </View>
 
-          {/* Coordinates */}
           <View className={sectionClass}>
             <View className="flex-row items-center justify-between mb-1.5">
               <Text className={labelClass}>Coordinates</Text>
@@ -530,7 +518,6 @@ export default function CreatePropertyScreen() {
             </View>
           </View>
 
-          {/* Toggles */}
           <View className="gap-3 mb-5">
             <Toggle
               label="Featured Property"
@@ -540,7 +527,6 @@ export default function CreatePropertyScreen() {
             />
           </View>
 
-          {/* Submit */}
           <TouchableOpacity
             onPress={handleSubmit}
             disabled={submitting || uploadingImages}

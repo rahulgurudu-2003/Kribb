@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import React from "react";
 import { Linking, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
@@ -24,7 +25,6 @@ export default function MapScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-white">
-      {/* Header */}
       <View className="flex-row items-center justify-between px-4 py-3 border-b border-gray-100">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -58,7 +58,6 @@ export default function MapScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Full Screen Map */}
       <WebView source={{ uri: mapUrl }} style={{ flex: 1 }} />
     </SafeAreaView>
   );

@@ -4,11 +4,13 @@ import React, { useState } from "react";
 import {
     Modal,
     ScrollView,
+    StatusBar,
     Text,
     TextInput,
     TouchableOpacity,
     View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const TYPES: { label: string; value: PropertyType }[] = [
   { label: "All", value: null },
@@ -49,12 +51,10 @@ export default function FilterModal({
   onClose: () => void;
 }) {
   const {
-    search,
     type,
     bedrooms,
     minPrice,
     maxPrice,
-    setSearch,
     setType,
     setBedrooms,
     setMinPrice,
@@ -65,13 +65,20 @@ export default function FilterModal({
   const [localMin, setLocalMin] = useState(minPrice ? String(minPrice) : "");
   const [localMax, setLocalMax] = useState(maxPrice ? String(maxPrice) : "");
 
+  React.useEffect(() => {
+    if (visible) {
+      StatusBar.setBarStyle("dark-content", true);
+      StatusBar.setBackgroundColor("transparent");
+    }
+  }, [visible]);
+
   const activeCount = [type, bedrooms, minPrice, maxPrice].filter(
     (v) => v !== null,
   ).length;
 
   const handleApply = () => {
     setMinPrice(localMin ? Number(localMin) : null);
-    setMaxPrice(localMin ? Number(localMax) : null);
+    setMaxPrice(localMax ? Number(localMax) : null);
     onClose();
   };
 
@@ -95,9 +102,11 @@ export default function FilterModal({
       visible={visible}
       animationType="slide"
       presentationStyle="pageSheet"
+      statusBarTranslucent={true}
       onRequestClose={onClose}
     >
-      <View className="flex-1 bg-gray-50">
+      <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
+      <SafeAreaView className="flex-1 bg-gray-50" edges={["top", "bottom"]}>
         <View className="flex-row items-center justify-between px-5 pt-6 pb-4 bg-white border-b border-gray-100">
           <TouchableOpacity onPress={onClose} className="p-1">
             <Ionicons name="close" size={22} color="#374151" />
@@ -140,11 +149,11 @@ export default function FilterModal({
               <TouchableOpacity
                 key={String(item.value)}
                 onPress={() => setBedrooms(item.value)}
-                className={` flex-1 items-center py-3 rounded-2xl border ${chip(type === item.value)}`}
+                className={` flex-1 items-center py-3 rounded-2xl border ${chip(bedrooms === item.value)}`}
                 style={shadow}
               >
                 <Text
-                  className={`text-sm font-bold ${chipText(type === item.value)}`}
+                  className={`text-sm font-bold ${chipText(bedrooms === item.value)}`}
                 >
                   {item.label}
                 </Text>
@@ -193,7 +202,7 @@ export default function FilterModal({
             ))}
           </View>
 
-          <View className="flex-row flex-wrap gap-2">
+          <View className="flex-row flex-wrap gap-2.5">
             {PRICE_PRESETS.map((p) => {
               const active = minPrice === p.min && maxPrice === p.max;
               return (
@@ -205,14 +214,14 @@ export default function FilterModal({
                     setMinPrice(p.min);
                     setMaxPrice(p.max);
                   }}
-                  className={`px-3 py-1.5 rounded-full border ${
+                  className={`px-4 py-2.5 rounded-full border ${
                     active
                       ? "bg-blue-50 border-blue-300"
                       : "bg-white border-gray-200"
                   }`}
                 >
                   <Text
-                    className={`text-xs font-medium ${
+                    className={`text-xs font-semibold ${
                       active ? "text-blue-600" : "text-gray-500"
                     }`}
                   >
@@ -236,12 +245,12 @@ export default function FilterModal({
               elevation: 4,
             }}
           >
-            <Text>
-              Apply Filters {activeCount > 0 ? `(${activeCount})` : " "}
+            <Text className="text-white font-semibold text-base">
+              Apply Filters {activeCount > 0 ? `(${activeCount})` : ""}
             </Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </SafeAreaView>
     </Modal>
   );
 }

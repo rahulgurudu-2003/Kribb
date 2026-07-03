@@ -5,7 +5,7 @@ import { useAuth } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import React, { useCallback, useState, useRef } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -25,13 +25,16 @@ export default function SavedScreen() {
   const { userId } = useAuth();
   const authSupabase = useSupabase();
   const router = useRouter();
-
   const [saved, setSaved] = useState<SavedProperty[]>([]);
   const [loading, setLoading] = useState(true);
+  const isFirstLoadRef = useRef(true);
 
   const fetchSaved = useCallback(async () => {
     if (!userId) return;
-    setLoading(true);
+    if (isFirstLoadRef.current) {
+      setLoading(true);
+      isFirstLoadRef.current = false;
+    }
     const { data } = await authSupabase
       .from("saved_properties")
       .select("id, property_id, properties(*)")
@@ -40,9 +43,8 @@ export default function SavedScreen() {
 
     setSaved((data as unknown as SavedProperty[]) ?? []);
     setLoading(false);
-  }, [userId]);
+  }, [userId, authSupabase]);
 
-  // Refresh every time the tab comes into focus
   useFocusEffect(
     useCallback(() => {
       fetchSaved();
@@ -50,14 +52,12 @@ export default function SavedScreen() {
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
-      {/* Header */}
+    <SafeAreaView className="flex-1" style={{ backgroundColor: "#FAF3EC" }}>
       <View className="px-5 pt-4 pb-3">
         <Text className="text-2xl font-bold text-gray-900">Saved</Text>
         {!loading && (
           <Text className="text-sm text-gray-400 mt-1">
-            {saved.length} {saved.length === 1 ? "property" : "properties"}{" "}
-            saved
+            {saved.length} {saved.length === 1 ? "property" : "properties"} saved
           </Text>
         )}
       </View>
